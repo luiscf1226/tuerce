@@ -139,6 +139,8 @@ export const AJUSTES = {
     aceleracionMaxima: 9,
     /** Velocidad de giro con `girar` = 1 (rad/s). */
     giro: 2.6,
+    /** El `girar` más grande que acepta: las teclas y la palanca llegan a 1; el mouse en primera persona, a esto. */
+    giroMaximo: 3,
   },
 
   /** Paso: las piernas se mueven con motores de posición en caderas y rodillas, al ritmo de la velocidad real. */

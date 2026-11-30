@@ -52,7 +52,7 @@ export function predecir(
   let { vx, vz, rumbo } = inicio;
   pendientes.forEach((entrada, i) => {
     const dt = PASO * (i === 0 ? parcial : 1);
-    const girar = Math.max(-1, Math.min(1, entrada.girar));
+    const girar = Math.max(-a.giroMaximo, Math.min(a.giroMaximo, entrada.girar));
     rumbo += girar * a.giro * dt;
     if (estado === "de pie") {
       const deseada = Math.max(-1, Math.min(1, entrada.avanzar)) * a.velocidad;

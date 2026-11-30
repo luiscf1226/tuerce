@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { entradaQuieta } from "../entrada/mandos";
 import { crearAzar } from "../imagen/ruido";
+import { AJUSTES } from "../muneco/ajustes";
 import {
   bytesDeFoto,
   comprimirCuaternion,
@@ -10,9 +11,11 @@ import {
   type EntradaNumerada,
   escribirEntradas,
   escribirFoto,
+  escribirGiro,
   type Foto,
   leerEntradas,
   leerFoto,
+  leerGiro,
   REDUNDANCIA,
 } from "./paquetes";
 
@@ -161,5 +164,25 @@ describe("entradas", () => {
     const vuelta = leerEntradas(escribirEntradas(historial.slice(0, 1)));
     expect(vuelta?.map((e) => e.seq)).toEqual([9]);
     expect(leerEntradas(new ArrayBuffer(3))).toBeNull();
+  });
+});
+
+describe("el giro en un byte", () => {
+  it("las teclas y las palancas (hasta 1) van en centésimos exactos", () => {
+    for (const g of [0, 1, -1, 0.75, -0.25, 0.01]) expect(leerGiro(escribirGiro(g))).toBeCloseTo(g, 9);
+  });
+
+  it("el mouse llega hasta el tope del muñeco, con menos detalle", () => {
+    const tope = AJUSTES.andar.giroMaximo;
+    expect(leerGiro(escribirGiro(tope))).toBeCloseTo(tope, 9);
+    expect(leerGiro(escribirGiro(-tope))).toBeCloseTo(-tope, 9);
+    expect(leerGiro(escribirGiro(9))).toBeCloseTo(tope, 9);
+    for (const g of [1.3, 2.2, -2.7]) expect(Math.abs(leerGiro(escribirGiro(g)) - g)).toBeLessThan(0.05);
+  });
+
+  it("viaja en las entradas", () => {
+    const entrada = { ...entradaQuieta(), girar: -2.5 };
+    const [leida] = leerEntradas(escribirEntradas([{ seq: 1, entrada }])) ?? [];
+    expect(leida?.entrada.girar).toBeCloseTo(-2.5, 1);
   });
 });

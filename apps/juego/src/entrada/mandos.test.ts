@@ -11,6 +11,7 @@ import {
   entradasFijas,
   esTeclaDelJuego,
   gestoDeDireccion,
+  juntarEntradas,
   leerMando,
   leerTeclasDe,
   type MandoLeido,
@@ -330,5 +331,18 @@ describe("pausa, señalar y gestos (TU-15)", () => {
     controles.pedirPausa();
     conectados = [mando(2, { botones: { [BOTON.start]: 1 } })];
     expect(controles.pedirPausa()).toBe(true);
+  });
+});
+
+describe("juntar el giro de varios aparatos", () => {
+  const con = (girar: number) => ({ ...entradaQuieta(), girar });
+  it("teclado y mando juntos no giran más que uno solo", () => {
+    expect(juntarEntradas(con(1), con(1)).girar).toBe(1);
+    expect(juntarEntradas(con(-1), con(-0.8)).girar).toBe(-1);
+  });
+  it("con el mouse (más de 1) se respeta su giro, hasta el tope del muñeco", () => {
+    expect(juntarEntradas(con(2.5), con(0)).girar).toBe(2.5);
+    expect(juntarEntradas(con(2.5), con(1)).girar).toBe(2.5);
+    expect(juntarEntradas(con(-3), con(-1)).girar).toBe(-3);
   });
 });

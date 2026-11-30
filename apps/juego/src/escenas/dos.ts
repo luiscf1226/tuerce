@@ -15,6 +15,8 @@
 import type RAPIER from "@dimforge/rapier3d-compat";
 import * as THREE from "three";
 import { type CamaraDeDos, crearCamaraDeDos, despejadoEnElMundo, ENCUADRE } from "../camara";
+import { elegirCamara, mirarConElRaton } from "../camara/elegir";
+import type { PrimeraPersona } from "../camara/primera-persona";
 import { crearAyuda } from "../entrada/ayuda";
 import { crearControles, type EntradaJugador, entradaQuieta } from "../entrada/mandos";
 import { parametrosDeLaDireccion } from "../entrada/teclado";
@@ -72,6 +74,7 @@ export function crearEscenaDos(
 ): EscenaDeJuego & {
   readonly munecos: readonly [Muneco, Muneco];
   readonly camaraDeDos: CamaraDeDos;
+  readonly primera: PrimeraPersona | undefined;
   readonly vestir: Vestir;
   readonly oido: Oido;
 } {
@@ -215,7 +218,9 @@ export function crearEscenaDos(
   escena.add(crearVelo({ y: 5, z: -6, ancho: 26, alto: 9, opacidad: 0.75 }));
 
   // Cámara de los dos: sigue a las pelvis a paso fijo
-  const camaraDeDos = crearCamaraDeDos({ direccion: DIRECCION_CAMARA, despejado: despejadoEnElMundo(rapier, mundo) });
+  const { camaraDeDos, primera } = elegirCamara(parametros, [rojo, turquesa], () =>
+    crearCamaraDeDos({ direccion: DIRECCION_CAMARA, despejado: despejadoEnElMundo(rapier, mundo) }),
+  );
   const camara = camaraDeDos.camara;
   const seguirConLaCamara = () =>
     camaraDeDos.seguir(rojo.muneco.partes.pelvis.translation(), turquesa.muneco.partes.pelvis.translation());
@@ -239,6 +244,8 @@ export function crearEscenaDos(
     camara,
     vistas: camaraDeDos.vistas,
     camaraDeDos,
+    primera,
+    raton: controles.raton,
     juego,
     ...(interfaz ? { interfaz } : {}),
     munecos: [rojo.muneco, turquesa.muneco],
@@ -267,6 +274,7 @@ export function crearEscenaDos(
       rojo.malla.dibujar(alfa);
       turquesa.malla.dibujar(alfa);
       cajas.dibujar(alfa);
+      mirarConElRaton(primera, controles, juego.atienden);
       camaraDeDos.dibujar(alfa);
       if (escena.fog instanceof THREE.Fog) {
         escena.fog.near = NIEBLA.cerca + camaraDeDos.distancia - ENCUADRE.cerca;

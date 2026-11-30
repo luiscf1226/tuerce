@@ -32,6 +32,8 @@
 //   &j2=andar:0.8                    entrada fija del jugador 2
 //   &andar=…&girar=…                 lo de siempre: entrada fija del jugador 1 (si no hay `j1`)
 // El jugador que no aparece se queda quieto.
+import { AJUSTES } from "../muneco/ajustes";
+import { crearRaton, type Raton } from "./raton";
 import { crearTactil, hayPantallaTactil, type Tactil } from "./tactil";
 import { parametrosDeLaDireccion } from "./teclado";
 
@@ -246,9 +248,9 @@ export function leerMando(mando: MandoLeido, zona = ZONA_MUERTA): EntradaJugador
 
 /** Junta dos entradas del mismo jugador (teclado y mando): los ejes se suman y los botones valen si alguno está. */
 export function juntarEntradas(a: EntradaJugador, b: EntradaJugador): EntradaJugador {
-  return limitarEjes({
+  const junta = limitarEjes({
     avanzar: a.avanzar + b.avanzar,
-    girar: a.girar + b.girar,
+    girar: 0,
     saltar: a.saltar || b.saltar,
     brazoIzquierdo: a.brazoIzquierdo || b.brazoIzquierdo,
     brazoDerecho: a.brazoDerecho || b.brazoDerecho,
@@ -256,6 +258,15 @@ export function juntarEntradas(a: EntradaJugador, b: EntradaJugador): EntradaJug
     senalar: a.senalar || b.senalar,
     gesto: a.gesto ?? b.gesto,
   });
+  // Teclado, mando y dedos juntos giran hasta 1; si uno ya trae el mouse (más de 1), hasta lo que trae
+  junta.girar = limitarGiro(a.girar + b.girar, Math.max(1, Math.abs(a.girar), Math.abs(b.girar)));
+  return junta;
+}
+
+/** El giro hasta `tope`, que nunca pasa del tope del muñeco. */
+function limitarGiro(girar: number, tope: number = AJUSTES.andar.giroMaximo): number {
+  const t = Math.min(tope, AJUSTES.andar.giroMaximo);
+  return Math.max(-t, Math.min(t, girar));
 }
 
 // ── A quién va cada mando ──────────────────────────────────────────────────────────────────────────────────
@@ -373,6 +384,8 @@ export interface Controles {
   /** Si alguno de los dos apretó pausa (Esc, P o Start de cualquier mando) desde la última vez que se preguntó.
    * Se pregunta en cada cuadro, aunque las físicas estén paradas (TU-15). */
   pedirPausa(): boolean;
+  /** El mouse de la primera persona (lo maneja el jugador 1), si hay pantalla y la entrada no es fija. */
+  readonly raton: Raton | null;
 }
 
 export interface OpcionesControles {
@@ -383,6 +396,8 @@ export interface OpcionesControles {
   teclado?: Pick<Window, "addEventListener">;
   /** Los controles táctiles; por defecto se ponen solos en pantallas táctiles (ver tactil.ts). */
   tactil?: Tactil | null;
+  /** El mouse; por defecto se pone solo en el navegador con la entrada libre (ver raton.ts). */
+  raton?: Raton | null;
 }
 
 function mandosDelNavegador(): readonly (MandoLeido | null)[] {
@@ -414,6 +429,13 @@ export function crearControles(opciones: OpcionesControles = {}): Controles {
         ? crearTactil()
         : null;
 
+  const raton =
+    opciones.raton !== undefined
+      ? opciones.raton
+      : !fijas && typeof document !== "undefined" && !tactil
+        ? crearRaton()
+        : null;
+
   const apretadas = new Set<string>();
   const teclado = opciones.teclado ?? (typeof window === "undefined" ? undefined : window);
   if (!fijas && teclado) {
@@ -441,11 +463,15 @@ export function crearControles(opciones: OpcionesControles = {}): Controles {
     },
     fija: fijas !== undefined,
     tactil: tactil !== null,
+    raton,
     alCambiar(aviso) {
       avisos.push(aviso);
     },
     pedirPausa() {
-      let pedida = pausasPedidas > 0 || (tactil?.pedirPausa() ?? false);
+      // Cada aviso se consume aunque otro ya haya pedido la pausa: si no, quedaría para el cuadro siguiente
+      const conDedos = tactil?.pedirPausa() ?? false;
+      const conRaton = raton?.pedirPausa() ?? false;
+      let pedida = pausasPedidas > 0 || conDedos || conRaton;
       pausasPedidas = 0;
       if (fijas) return pedida;
       for (const m of obtenerMandos()) {
@@ -490,7 +516,13 @@ export function crearControles(opciones: OpcionesControles = {}): Controles {
         const indice = asignacion[j];
         const mando = indice === null ? undefined : conectados.get(indice);
         const conMando = mando ? juntarEntradas(deTeclado, leerMando(mando)) : deTeclado;
-        return tactil ? juntarEntradas(conMando, tactil.leer(j)) : conMando;
+        const conDedos = tactil ? juntarEntradas(conMando, tactil.leer(j)) : conMando;
+        if (j !== 0 || !raton) return conDedos;
+        const delRaton = raton.leer();
+        conDedos.girar = limitarGiro(conDedos.girar + delRaton.girar);
+        conDedos.brazoIzquierdo ||= delRaton.brazoIzquierdo;
+        conDedos.brazoDerecho ||= delRaton.brazoDerecho;
+        return conDedos;
       });
       return [salida[0] ?? entradaQuieta(), salida[1] ?? entradaQuieta()];
     },

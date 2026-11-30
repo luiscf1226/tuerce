@@ -60,8 +60,12 @@ Si tocás algo visible, mirá las imágenes de `capturas/` antes de decir que qu
 
 - TypeScript estricto (`tsconfig.base.json`, con `noUncheckedIndexedAccess`). Sin `any` ni `!`: Biome los rechaza.
 - Las físicas siempre avanzan de a `PASO` (1/60 s) desde el bucle; nunca con el tiempo del cuadro.
-- La imagen: siluetas oscuras sobre niebla clara, solo modo claro; los pañuelos rojo y turquesa son el único color
-  (`src/escenas/colores.ts`). La referencia son `docs/arte/11-*` a `14-*`.
+- La imagen: realista por omisión (`src/imagen/realista.ts`): cielo con sol y nubes, sombras de verdad, bruma, colores
+  por nombre de material y terreno alrededor del nivel. `?imagen=niebla` vuelve a la de antes (siluetas oscuras sobre
+  niebla clara, `docs/arte/11-*` a `14-*`). Un material nuevo con nombre propio va en la tabla de `realista.ts`.
+- La cámara: primera persona por omisión (`src/camara/primera-persona.ts`): en el mismo lugar la pantalla va partida al
+  medio y en línea cada uno ve desde su muñeco. El mouse gira y mira (clic para atraparlo) y sus botones alzan los
+  brazos. `&camara=clasica` vuelve a la cámara de los dos.
 - Dos jugadores siempre: nada de modo de un solo jugador ni compañero bot salvo que se pida.
 
 ## Qué no tocar

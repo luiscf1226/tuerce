@@ -2,7 +2,7 @@
 //
 //   · Entradas (invitado → anfitrión, canal rápido, en cada paso: 60 por segundo). 15 bytes:
 //       [0x45 «E»] [seq u32 de la más nueva] [cuántas u8] y por cada una, de la más nueva a la más vieja:
-//       [avanzar i8] [girar i8] [botones u8: saltar, brazo izquierdo, brazo derecho, señalar y 3 bits de gesto]
+//       [avanzar i8] [girar i8, ver escribirGiro] [botones u8: saltar, brazo izquierdo, brazo derecho, señalar y 3 bits de gesto]
 //     La pausa no viaja: cada uno pausa su pantalla.
 //     Van las últimas 3: si se pierde un paquete, el siguiente trae lo que faltaba.
 //
@@ -26,6 +26,7 @@
 //       [0x56 «V»] [nivel u8]           invitado → anfitrión: «voy» (o «ya estoy»)
 import { type EntradaJugador, GESTOS } from "../entrada/mandos";
 import type { EstadoMuneco } from "../muneco";
+import { AJUSTES } from "../muneco/ajustes";
 
 export const TIPO_ENTRADAS = 0x45;
 export const TIPO_FOTO = 0x46;
@@ -163,7 +164,7 @@ export function escribirEntradas(historial: readonly EntradaNumerada[]): ArrayBu
   van.forEach(({ entrada: e }, i) => {
     const o = 6 + 3 * i;
     vista.setInt8(o, limitar(Math.round(e.avanzar * 127), -127, 127));
-    vista.setInt8(o + 1, limitar(Math.round(e.girar * 127), -127, 127));
+    vista.setInt8(o + 1, escribirGiro(e.girar));
     const gesto = e.gesto ? GESTOS.indexOf(e.gesto) + 1 : 0;
     vista.setUint8(
       o + 2,
@@ -175,6 +176,20 @@ export function escribirEntradas(historial: readonly EntradaNumerada[]): ArrayBu
     );
   });
   return buffer;
+}
+
+/** El giro en un byte: hasta 1 (teclas y palancas) en centésimos exactos y de 1 a `giroMaximo` (el mouse en primera
+ * persona) en el resto del byte, más grueso. */
+const GIRO_FINO = 100;
+const GIRO_GRUESO = (127 - GIRO_FINO) / (AJUSTES.andar.giroMaximo - 1);
+export function escribirGiro(girar: number): number {
+  const a = Math.min(Math.abs(girar), AJUSTES.andar.giroMaximo);
+  const v = a <= 1 ? Math.round(a * GIRO_FINO) : GIRO_FINO + Math.round((a - 1) * GIRO_GRUESO);
+  return Math.sign(girar) * Math.min(v, 127);
+}
+export function leerGiro(byte: number): number {
+  const a = Math.abs(byte);
+  return Math.sign(byte) * (a <= GIRO_FINO ? a / GIRO_FINO : 1 + (a - GIRO_FINO) / GIRO_GRUESO);
 }
 
 /** Paquete → entradas, de la más vieja a la más nueva. `null` si no es un paquete de entradas. */
@@ -194,7 +209,7 @@ export function leerEntradas(datos: ArrayBuffer): EntradaNumerada[] | null {
       seq: seq - i,
       entrada: {
         avanzar: vista.getInt8(o) / 127,
-        girar: vista.getInt8(o + 1) / 127,
+        girar: leerGiro(vista.getInt8(o + 1)),
         saltar: (botones & SALTAR) !== 0,
         brazoIzquierdo: (botones & IZQUIERDO) !== 0,
         brazoDerecho: (botones & DERECHO) !== 0,

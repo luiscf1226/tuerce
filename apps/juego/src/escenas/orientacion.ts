@@ -200,7 +200,9 @@ function armarCortinas(escena: THREE.Scene, camaraDeDos: CamaraDeDos) {
     new THREE.Quaternion(),
     new THREE.Vector3(20, 20, 1),
   );
-  const color = () => (escena.fog instanceof THREE.Fog ? escena.fog.color : new THREE.Color(0xdedfdc));
+  // El color de la niebla: la de siempre o la bruma de la imagen realista (FogExp2)
+  const sinNiebla = new THREE.Color(0xdedfdc);
+  const color = () => escena.fog?.color ?? sinNiebla;
   let jugadores: readonly [number, number] = [0, 0];
   let entrada = 0;
   const cortina = (camara: THREE.Camera, capa: number, cual: 0 | 1) => {
