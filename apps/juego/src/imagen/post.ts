@@ -149,7 +149,7 @@ export const SOMBREADO_GRANO = {
 const ESCALA_SIN_TARJETA = 0.25;
 
 /** ¿El navegador dibuja sin tarjeta de video (SwiftShader, llvmpipe)? */
-function dibujaPorSoftware(pintor: THREE.WebGLRenderer): boolean {
+export function dibujaPorSoftware(pintor: THREE.WebGLRenderer): boolean {
   const gl = pintor.getContext();
   const info = gl.getExtension("WEBGL_debug_renderer_info");
   const nombre = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));

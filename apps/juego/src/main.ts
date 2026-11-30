@@ -3,6 +3,7 @@ import { hayPantallaTactil } from "./entrada/tactil";
 import { ESCENA_INICIAL, ESCENAS, PANTALLAS } from "./escenas";
 import { publicarEstado } from "./estado";
 import { crearImagen } from "./imagen";
+import { dibujaPorSoftware } from "./imagen/post";
 import { hacerRealista, IMAGEN_REALISTA } from "./imagen/realista";
 import { densidadDeDibujo } from "./imagen/resolucion";
 import { crearBucle, PASOS_POR_SEGUNDO } from "./motor/bucle";
@@ -73,11 +74,14 @@ async function arrancar() {
   // Todo se dibuja a través de la imagen (src/imagen): tono, antialias, grano y viñeta de las referencias.
   // Con la cámara de los dos, la pantalla se parte cuando se separan (TU-09).
   // La imagen realista (cielo, sol, sombras, colores y terreno alrededor), salvo con `?imagen=niebla` y de noche
+  const porSoftware = dibujaPorSoftware(pintor);
   const realista =
     parametros.get("imagen") === "niebla" || escena.noche?.trampa !== undefined
       ? undefined
       : hacerRealista(pintor, escena.escena, {
-          sombras: !hayPantallaTactil(parametros),
+          // Sin tarjeta de video (o en un teléfono) las sombras de verdad no dan abasto
+          sombras: !hayPantallaTactil(parametros) && !porSoftware,
+          ligera: porSoftware,
           deNoche: () => escena.noche?.trampa !== undefined,
         });
   const imagen = crearImagen(pintor, escena.escena, escena.camara, {

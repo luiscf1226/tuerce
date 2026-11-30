@@ -69,6 +69,9 @@ export interface OpcionesRealista {
   /** Si ahora es de noche (la Noche de tuerce puede llegar a mitad de partida, en línea con la foto del anfitrión):
    * de noche no hay cielo de día ni su luz, y la bruma toma el color del fondo que pone la noche. */
   deNoche?: () => boolean;
+  /** Sin tarjeta de video: sin el mapa de luz del cielo (calcularlo traba el arranque), sin nubes y con menos
+   * árboles; la luz del cielo la pone la luz hemisférica. */
+  ligera?: boolean;
 }
 
 /** Cómo termina la imagen realista (src/imagen/post.ts): tono de cine, casi sin grano, viñeta suave, sin bruma de
@@ -195,8 +198,8 @@ function crearArboleda(
   altura: (x: number, z: number) => { y: number },
   limites: THREE.Box3,
   semilla: number,
+  cuantos: number,
 ): THREE.InstancedMesh {
-  const cuantos = 700;
   const copa = new THREE.ConeGeometry(1.6, 5.5, 7).translate(0, 4.2, 0);
   const tronco = new THREE.CylinderGeometry(0.22, 0.3, 2.4, 6).translate(0, 0.4, 0);
   const geometria = juntarGeometrias(copa, tronco);
@@ -268,6 +271,25 @@ function verHastaElCielo(c: THREE.Camera) {
   }
 }
 
+/** El mapa de luz del cielo sin nubes (PMREM), para los reflejos y la luz difusa de todos los materiales. */
+function mapaDelCielo(pintor: THREE.WebGLRenderer, u: Record<string, THREE.IUniform>): THREE.Texture {
+  const pmrem = new THREE.PMREMGenerator(pintor);
+  const soloCielo = new THREE.Scene();
+  const copia = new Sky();
+  copia.scale.setScalar(100);
+  const uc = copia.material.uniforms as Record<string, THREE.IUniform>;
+  for (const [k, v] of Object.entries(u)) {
+    const destino = uc[k];
+    if (destino) destino.value = v.value instanceof THREE.Vector3 ? v.value.clone() : v.value;
+  }
+  const sinNubes = uc.cloudCoverage;
+  if (sinNubes) sinNubes.value = 0;
+  soloCielo.add(copia);
+  const textura = pmrem.fromScene(soloCielo, 0.04).texture;
+  pmrem.dispose();
+  return textura;
+}
+
 /** Pone la imagen realista sobre una escena ya armada. */
 export function hacerRealista(
   pintor: THREE.WebGLRenderer,
@@ -316,23 +338,12 @@ export function hacerRealista(
   const bruma = new THREE.FogExp2(BRUMA, opciones.bruma ?? 0.0065);
   escena.fog = bruma;
 
+  const ligera = opciones.ligera ?? false;
+  if (ligera) valor("cloudCoverage", 0);
   // La luz que viene del cielo en todos los materiales (reflejos y luz difusa): un mapa del cielo sin nubes
-  const pmrem = new THREE.PMREMGenerator(pintor);
-  const soloCielo = new THREE.Scene();
-  const copia = new Sky();
-  copia.scale.setScalar(100);
-  const uc = copia.material.uniforms as Record<string, THREE.IUniform>;
-  for (const [k, v] of Object.entries(u)) {
-    const destino = uc[k];
-    if (destino) destino.value = v.value instanceof THREE.Vector3 ? v.value.clone() : v.value;
-  }
-  const sinNubes = uc.cloudCoverage;
-  if (sinNubes) sinNubes.value = 0;
-  soloCielo.add(copia);
-  const ambiente = pmrem.fromScene(soloCielo, 0.04).texture;
+  const ambiente = ligera ? null : mapaDelCielo(pintor, u);
   escena.environment = ambiente;
   escena.environmentIntensity = 0.25;
-  pmrem.dispose();
 
   // Las luces de la escena: el cielo y el sol de verdad (las de antes eran para siluetas en la niebla)
   let sol: THREE.DirectionalLight | undefined;
@@ -340,7 +351,7 @@ export function hacerRealista(
     if (o instanceof THREE.HemisphereLight) {
       o.color.setHex(0xbcd4ee);
       o.groundColor.setHex(0x6b5a44);
-      o.intensity = 0.25;
+      o.intensity = ligera ? 0.6 : 0.25;
     } else if (o instanceof THREE.DirectionalLight) {
       if (!sol) {
         sol = o;
@@ -382,7 +393,7 @@ export function hacerRealista(
   const altura = formaDelTerreno(3);
   const terreno = crearTerreno(centro, abajo, altura);
   escena.add(terreno);
-  const arboleda = crearArboleda(terreno, altura, limites, 3);
+  const arboleda = crearArboleda(terreno, altura, limites, 3, ligera ? 150 : 700);
   escena.add(arboleda);
 
   // Colores de verdad y sombras en todo lo que hay (y en lo que aparece después: prendas, piezas que se suman)
