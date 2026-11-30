@@ -14,9 +14,9 @@ const QUIEN = [
 
 const TECLADO = [
   ["W S", "caminar"],
-  ["A D", "girar"],
+  ["A D / mouse", "girar"],
   ["Espacio", "saltar"],
-  ["Q E", "brazos"],
+  ["Q E / clics", "brazos"],
   ["Z", "señalar"],
   ["X + dirección", "gesto"],
 ] as const;

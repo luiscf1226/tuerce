@@ -38,6 +38,8 @@ export function crearMaterialesMuneco(panuelo: number = COLORES.panueloRojo): Ma
 
 export interface MallaMuneco {
   readonly grupo: THREE.Group;
+  /** El nodo de la cabeza (con los ojos y lo que lleva puesto en ella): de ahí mira la primera persona. */
+  readonly cabeza: THREE.Object3D;
   /** Guarda dónde quedó cada parte. Va después de cada `mundo.step()`. */
   guardar(): void;
   /** Mueve las mallas interpolando entre el paso anterior y el actual (`alfa` de 0 a 1). */
@@ -118,6 +120,7 @@ export function crearMallaMuneco(
 
   return {
     grupo,
+    cabeza: nodos.cabeza,
     get vestuario() {
       return vestuario;
     },

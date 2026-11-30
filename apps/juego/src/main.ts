@@ -3,6 +3,7 @@ import { hayPantallaTactil } from "./entrada/tactil";
 import { ESCENA_INICIAL, ESCENAS, PANTALLAS } from "./escenas";
 import { publicarEstado } from "./estado";
 import { crearImagen } from "./imagen";
+import { hacerRealista, IMAGEN_REALISTA } from "./imagen/realista";
 import { densidadDeDibujo } from "./imagen/resolucion";
 import { crearBucle, PASOS_POR_SEGUNDO } from "./motor/bucle";
 import { crearMundo } from "./motor/fisica";
@@ -14,6 +15,7 @@ import "./estilo.css";
 //   ?escena=<nombre>   qué escena abrir (ver src/escenas/index.ts); `entrar`, `invitar` y `buscar` son pantallas de la cuenta
 //   ?congelar=<pasos>  corre exactamente esos pasos de físicas y se detiene; para capturas que siempre salen igual
 //   ?depurar           muestra los pasos de físicas por segundo
+//   ?imagen=niebla     la imagen de antes: siluetas oscuras en niebla blanca, sin cielo ni sombras
 //   ?mudo              sin sonido, y la pestaña sigue muda al navegar (src/sonido); `congelar` también es mudo
 const parametros = new URLSearchParams(location.search);
 const nombre = parametros.get("escena") ?? ESCENA_INICIAL;
@@ -70,7 +72,22 @@ async function arrancar() {
   pintor.setPixelRatio(densidadDeDibujo(window.devicePixelRatio, hayPantallaTactil(parametros)));
   // Todo se dibuja a través de la imagen (src/imagen): tono, antialias, grano y viñeta de las referencias.
   // Con la cámara de los dos, la pantalla se parte cuando se separan (TU-09).
-  const imagen = crearImagen(pintor, escena.escena, escena.camara, escena.vistas ? { vistas: escena.vistas } : {});
+  // La imagen realista (cielo, sol, sombras, colores y terreno alrededor), salvo con `?imagen=niebla` y de noche
+  const realista =
+    parametros.get("imagen") === "niebla" || escena.noche?.trampa !== undefined
+      ? undefined
+      : hacerRealista(pintor, escena.escena, {
+          sombras: !hayPantallaTactil(parametros),
+          deNoche: () => escena.noche?.trampa !== undefined,
+        });
+  const imagen = crearImagen(pintor, escena.escena, escena.camara, {
+    ...(escena.vistas ? { vistas: escena.vistas } : {}),
+    ...(realista ? IMAGEN_REALISTA : {}),
+  });
+  const dibujar = () => {
+    realista?.cuadro(escena.camara, escena.vistas?.partida ? escena.vistas.camaraB : undefined);
+    imagen.dibujar();
+  };
   const ajustar = () => {
     pintor.setSize(window.innerWidth, window.innerHeight);
     imagen.ajustar(window.innerWidth, window.innerHeight);
@@ -88,7 +105,7 @@ async function arrancar() {
   if (Number.isFinite(congelar)) {
     for (let i = 0; i < congelar; i++) escena.pasar();
     escena.dibujar(1);
-    imagen.dibujar();
+    dibujar();
     Object.assign(estado, { listo: true, pasosTotales: congelar });
     return;
   }
@@ -101,7 +118,7 @@ async function arrancar() {
     if (escena.juego?.corren ?? true) pasosEsteSegundo += bucle.avanzar((ahora - anterior) / 1000);
     anterior = ahora;
     escena.dibujar(bucle.alfa);
-    imagen.dibujar();
+    dibujar();
 
     if (ahora - inicioSegundo >= 1000) {
       estado.pasosPorSegundo = Math.round((pasosEsteSegundo * 1000) / (ahora - inicioSegundo));

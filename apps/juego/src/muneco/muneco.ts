@@ -727,7 +727,10 @@ export function crearMuneco(rapier: Rapier, mundo: RAPIER.World, opciones: Opcio
 
     // Solo de pie se camina; en el aire todavía se puede girar. Caído o levantándose no manda el jugador.
     const avanzar = estado === "de pie" ? limitar(entrada.avanzar, -1, 1) : 0;
-    const girar = estado === "de pie" || estado === "en el aire" ? limitar(entrada.girar, -1, 1) : 0;
+    const girar =
+      estado === "de pie" || estado === "en el aire"
+        ? limitar(entrada.girar, -AJUSTES.andar.giroMaximo, AJUSTES.andar.giroMaximo)
+        : 0;
     rumbo += girar * AJUSTES.andar.giro * PASO * tension;
     qRumbo.setFromAxisAngle(ARRIBA, rumbo);
     adelante.copy(EJE_Z).applyQuaternion(qRumbo);

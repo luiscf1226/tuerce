@@ -38,6 +38,8 @@ export interface OpcionesImagen {
   resolucion?: OpcionesResolucion;
   /** Pantalla partida: si está, la escena se dibuja también con `vistas.camaraB` cuando haga falta. */
   vistas?: VistasPartidas;
+  /** Tono de cine (ACES) con esta exposición, para la imagen realista. Sin esto, el hombro suave de la niebla. */
+  exposicion?: number;
 }
 
 export const SOMBREADO_GRANO = {
@@ -61,6 +63,9 @@ export const SOMBREADO_GRANO = {
     vineta: { value: 0.32 },
     bruma: { value: 0.5 },
     centroBruma: { value: new THREE.Vector2(0.62, 0.8) },
+    /** 1: tono de cine (ACES) con exposición, para la imagen realista; 0: el hombro suave de la niebla. */
+    filmico: { value: 0 },
+    exposicion: { value: 1 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -85,7 +90,15 @@ export const SOMBREADO_GRANO = {
     uniform float vineta;
     uniform float bruma;
     uniform vec2 centroBruma;
+    uniform float filmico;
+    uniform float exposicion;
     varying vec2 vUv;
+
+    // ACES de cine (ajuste de Narkowicz): contraste y luces que se queman suave, como una cámara de verdad.
+    vec3 aces(vec3 x) {
+      x *= exposicion;
+      return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    }
 
     // Lineal hasta 0.8 y de ahí una curva suave hacia 1: las luces no se queman y las sombras quedan como están.
     vec3 hombro(vec3 c) {
@@ -105,7 +118,7 @@ export const SOMBREADO_GRANO = {
       // Pantalla partida: de qué lado del corte cae este píxel (en píxeles desde la línea, que pasa por el centro)
       float lado = dot((vUv - 0.5) * lienzo, normal);
       if (partida > 0.5 && lado > 0.0) color = texture2D(tSegunda, donde);
-      color.rgb = hombro(max(color.rgb, 0.0));
+      color.rgb = filmico > 0.5 ? aces(max(color.rgb, 0.0)) : hombro(max(color.rgb, 0.0));
       color = sRGBTransferOETF(color);
       // La costura: una línea fina del color de las siluetas, con el borde suavizado
       float linea = 1.0 - smoothstep(anchoCostura * 0.5 - 0.75, anchoCostura * 0.5 + 0.75, abs(lado));
@@ -189,6 +202,10 @@ export function crearImagen(
   u.vineta.value = opciones.vineta ?? u.vineta.value;
   u.bruma.value = opciones.bruma ?? u.bruma.value;
   if (opciones.centroBruma) u.centroBruma.value.set(...opciones.centroBruma);
+  if (opciones.exposicion !== undefined) {
+    u.filmico.value = 1;
+    u.exposicion.value = opciones.exposicion;
+  }
   const vistas = opciones.vistas;
 
   const porSoftware = dibujaPorSoftware(pintor);

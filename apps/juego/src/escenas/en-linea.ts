@@ -40,6 +40,7 @@ import type { ConvexClient } from "convex/browser";
 import type { api as Api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { VESTUARIO_INICIAL } from "../../../../convex/premios";
+import type { PrimeraPersona } from "../camara/primera-persona";
 import { entradaQuieta, juntarEntradas } from "../entrada/mandos";
 import { parametrosDeLaDireccion } from "../entrada/teclado";
 import type { Rapier } from "../motor/fisica";
@@ -90,6 +91,8 @@ export type EscenaDeDos = EscenaDeJuego & {
   readonly oido?: Oido;
   /** Lo que ofrece la pausa sobre el nivel (TU-60), si la escena es un nivel. */
   readonly pausa?: AccionesDelNivel;
+  /** La primera persona, salvo con `&camara=clasica`: en línea cada uno ve solo desde su muñeco. */
+  readonly primera?: PrimeraPersona | undefined;
 };
 /** Arma una escena de dos jugadores; `enRed` decide las entradas de cada paso (o que no se simule). */
 export type CrearEscenaDeDos = (
@@ -221,6 +224,14 @@ export function crearEscenaEnLinea(
         const { conexion, guardado, carrera, cuenta } = entrada;
         // El silbido del Silbón (TU-44): cada uno oye solo lo que le toca a su muñeco
         oirSolo(conexion.rol === "anfitrion" ? 0 : 1);
+        // Primera persona: cada uno ve desde su muñeco, en toda la pantalla. El invitado no simula: su rumbo es el
+        // de la foto más lo que predicen sus entradas, así girar con el mouse se siente al instante
+        dos.primera?.solo(conexion.rol === "anfitrion" ? 0 : 1);
+        if (conexion.rol === "invitado")
+          dos.primera?.mirarCon(
+            1,
+            () => (sincronia?.muestra?.rumbos[1] ?? dos.munecos[1].rumbo) + (sincronia?.desvio.rumbo ?? 0),
+          );
         const meta = avance?.meta ?? 0;
         sincronia = crearSincronia({
           rol: conexion.rol,
@@ -333,6 +344,8 @@ export function crearEscenaEnLinea(
     munecos: dos.munecos,
     ...(avance ? { avance } : {}),
     ...(dos.vistas ? { vistas: dos.vistas } : {}),
+    // De noche no va la imagen realista, que es de día (main.ts lo mira acá)
+    ...(dos.noche ? { noche: dos.noche } : {}),
     ...(juego ? { juego } : {}),
     ...(dos.interfaz ? { interfaz: dos.interfaz } : {}),
     pasar() {
@@ -344,7 +357,11 @@ export function crearEscenaEnLinea(
       siguiente?.paso();
       if (final !== undefined && reloj && reloj.pasos < final && typeof location !== "undefined") location.reload();
     },
-    dibujar: (alfa) => dos.dibujar(alfa),
+    dibujar(alfa) {
+      dos.dibujar(alfa);
+      // Sin conexión o con el panel de la meta o de la carrera, el mouse queda suelto para hacer clic en el panel
+      if (!jugando || conElPanel || final !== undefined) dos.raton?.usar("quieto");
+    },
   };
 }
 

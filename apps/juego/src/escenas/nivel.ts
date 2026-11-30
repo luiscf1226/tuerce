@@ -41,6 +41,8 @@
 import type RAPIER from "@dimforge/rapier3d-compat";
 import * as THREE from "three";
 import { type CamaraDeDos, crearCamaraDeDos, despejadoEnElMundo, ENCUADRE } from "../camara";
+import { elegirCamara, mirarConElRaton } from "../camara/elegir";
+import type { PrimeraPersona } from "../camara/primera-persona";
 import { crearAyuda } from "../entrada/ayuda";
 import { crearControles, entradaQuieta } from "../entrada/mandos";
 import { parametrosDeLaDireccion } from "../entrada/teclado";
@@ -98,6 +100,8 @@ export type EscenaNivel = EscenaDeJuego & {
   readonly tablero: Tablero;
   readonly nivel: Nivel;
   readonly camaraDeDos: CamaraDeDos;
+  /** La primera persona, salvo con `&camara=clasica`. */
+  readonly primera: PrimeraPersona | undefined;
   readonly vestir: Vestir;
   /** La Noche de tuerce (TU-33): de día mientras no tenga trampa. */
   readonly noche: Noche;
@@ -203,7 +207,13 @@ export function armarEscenaNivel(
       : leerNoche(parametros, undefined, NIVELES[parametros.get("nivel") ?? NIVEL_INICIAL]?.sinTrampas),
   );
 
-  const camaraDeDos = crearCamaraDeDos({ direccion: DIRECCION_CAMARA, despejado: despejadoEnElMundo(rapier, mundo) });
+  const clasica = () => crearCamaraDeDos({ direccion: DIRECCION_CAMARA, despejado: despejadoEnElMundo(rapier, mundo) });
+  // Con `&vista=` la cámara queda quieta (capturas): la de los dos, sin la mira de la primera persona
+  const { camaraDeDos, primera } = parametros.has("vista")
+    ? { camaraDeDos: clasica(), primera: undefined }
+    : elegirCamara(parametros, jugadores, clasica);
+  // Las plantas del primer plano van pegadas al borde de la cámara de los dos: desde los ojos de un muñeco sobran
+  if (primera) armado.primerPlano.visible = false;
   const vista = parametros.get("vista");
   const punto3 = vista?.split(",").map(Number);
   const vistaPunto =
@@ -392,6 +402,8 @@ export function armarEscenaNivel(
     camara,
     ...(vistaTodo ? {} : { vistas: camaraDeDos.vistas }),
     camaraDeDos,
+    primera,
+    raton: controles.raton,
     juego,
     ...(interfaz ? { interfaz } : {}),
     munecos,
@@ -446,6 +458,7 @@ export function armarEscenaNivel(
       senas.dibujar(segundos);
       if (reloj) marcador?.poner(reloj.pasos, reloj.llego);
       if (vistaTodo) return;
+      mirarConElRaton(primera, controles, juego.atienden && !conElPanel);
       camaraDeDos.dibujar(alfa);
       // La medianoche (TU-49): con fuegos en el cielo (y la pantalla sin partir), la cámara se aleja y mira arriba
       const cielo = camaraDeDos.partida ? 0 : Math.max(0, ...fuegos.map((f) => f.cielo));

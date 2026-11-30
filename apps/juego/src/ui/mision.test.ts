@@ -16,7 +16,7 @@ describe("la hoja de la misión", () => {
   it("la ayuda resume los controles de cada uno en una línea", () => {
     const lineas = controlesEnUnaLinea();
     expect(lineas.map((l) => l.quien)).toEqual(["Rojo", "Turquesa", "Mando"]);
-    expect(lineas[0]?.linea).toBe("W S caminar · A D girar · Espacio saltar · Q E brazos");
+    expect(lineas[0]?.linea).toBe("W S caminar · A D / mouse girar · Espacio saltar · Q E / clics brazos");
     expect(lineas[1]?.linea).toContain("Enter saltar");
   });
 

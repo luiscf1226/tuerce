@@ -1,8 +1,10 @@
 import type RAPIER from "@dimforge/rapier3d-compat";
+import type { Raton } from "../entrada/raton";
 import type { VistasPartidas } from "../imagen";
 import type { Tablero } from "../misiones/tablero";
 import type { Rapier } from "../motor/fisica";
 import type { Muneco } from "../muneco";
+import type { Noche } from "../niveles/noche";
 import type { Juego } from "../ui";
 import type { Interfaz } from "../ui/menu";
 import { crearEscenaAgarre } from "./agarre";
@@ -27,6 +29,10 @@ export type EscenaDeJuego = Escena & {
   /** Dónde quedan cosas por juntar (el cacao del tutorial), para las pruebas. */
   pendientes?(): readonly { x: number; z: number }[];
   readonly vistas?: VistasPartidas;
+  /** La Noche de tuerce (TU-33), en los niveles: de noche no se pone la imagen realista, que es de día. */
+  readonly noche?: Noche;
+  /** El mouse de la primera persona: en línea, la escena lo suelta mientras no se juega (sin conexión, con un panel). */
+  readonly raton?: Raton | null;
   readonly juego?: Juego;
   readonly interfaz?: Interfaz;
 };

@@ -16,6 +16,7 @@
 import type RAPIER from "@dimforge/rapier3d-compat";
 import * as THREE from "three";
 import { type CamaraDeDos, crearCamaraDeDos, despejadoEnElMundo, ENCUADRE } from "../camara";
+import { elegirCamara, mirarConElRaton } from "../camara/elegir";
 import { crearAyuda } from "../entrada/ayuda";
 import { crearControles, type EntradaJugador, entradaQuieta } from "../entrada/mandos";
 import { parametrosDeLaDireccion } from "../entrada/teclado";
@@ -314,7 +315,9 @@ export function crearEscenaTutorial(
     if (cumplido && pasos > 1) hoja?.festejar(FESTEJOS[festejos++ % FESTEJOS.length] ?? "¡Bien!");
   });
 
-  const camaraDeDos = crearCamaraDeDos({ direccion: DIRECCION_CAMARA, despejado: despejadoEnElMundo(rapier, mundo) });
+  const { camaraDeDos, primera } = elegirCamara(parametros, jugadores, () =>
+    crearCamaraDeDos({ direccion: DIRECCION_CAMARA, despejado: despejadoEnElMundo(rapier, mundo) }),
+  );
   const camara = camaraDeDos.camara;
   const seguirConLaCamara = () =>
     camaraDeDos.seguir(munecos[0].partes.pelvis.translation(), munecos[1].partes.pelvis.translation());
@@ -404,6 +407,7 @@ export function crearEscenaTutorial(
       jugadores[1].malla.dibujar(alfa);
       cajas.dibujar(alfa);
       cantaro.dibujar(alfa);
+      mirarConElRaton(primera, controles, juego.atienden && !conElPanel);
       camaraDeDos.dibujar(alfa);
       if (escena.fog instanceof THREE.Fog) {
         escena.fog.near = NIEBLA.cerca + camaraDeDos.distancia - ENCUADRE.cerca;
