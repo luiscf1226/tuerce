@@ -1,7 +1,13 @@
 // El cartel al entrar a un nivel (TU-62): el texto, de la historia, y cuánto se ve en cada paso.
 import { describe, expect, it } from "vitest";
 import { HISTORIA } from "../niveles/orden";
-import { TIEMPOS_CARTEL, TIEMPOS_CARTEL_CORTO, textoDelCartel, visibilidadDelCartel } from "./cartel-nivel";
+import {
+  bajarParaNoTapar,
+  TIEMPOS_CARTEL,
+  TIEMPOS_CARTEL_CORTO,
+  textoDelCartel,
+  visibilidadDelCartel,
+} from "./cartel-nivel";
 
 describe("el texto del cartel", () => {
   it("número con ceros, nombre y lugar, como en el menú", () => {
@@ -64,5 +70,52 @@ describe("el cartel con menos movimiento (TU-60)", () => {
     expect(visibilidadDelCartel(entero, true)).toBe(1);
     expect(visibilidadDelCartel(fuera, true)).toBe(0);
     expect(visibilidadDelCartel(entero)).toBeLessThan(1);
+  });
+});
+
+describe("no se encima con la hoja de la misión", () => {
+  const caja = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
+  // El Pixel 7 (412×915): el cartel arriba al centro caía sobre la hoja de la misión
+  const hojaEnElTelefono = caja(10, 10, 346, 248);
+  const cartelEnElTelefono = caja(16, 55, 396, 185);
+
+  it("en el teléfono baja hasta quedar debajo de la hoja", () => {
+    const bajar = bajarParaNoTapar(cartelEnElTelefono, [hojaEnElTelefono]);
+    expect(bajar).toBe(248 + 12 - 55);
+    expect(cartelEnElTelefono.top + bajar).toBeGreaterThanOrEqual(hojaEnElTelefono.bottom);
+  });
+
+  it("en la computadora (1280×720) la hoja queda a un lado y el cartel no se mueve", () => {
+    expect(bajarParaNoTapar(caja(330, 43, 950, 210), [caja(16, 16, 316, 346)])).toBe(0);
+  });
+
+  it("si al bajar choca con otra cosa, baja también de esa", () => {
+    const otra = caja(100, 250, 300, 300);
+    const bajar = bajarParaNoTapar(cartelEnElTelefono, [hojaEnElTelefono, otra]);
+    expect(cartelEnElTelefono.top + bajar).toBeGreaterThanOrEqual(300);
+  });
+
+  it("anda con las cajas del navegador, que tienen sus medidas en el prototipo (como DOMRect)", () => {
+    class Rect {
+      constructor(private readonly c: { left: number; top: number; right: number; bottom: number }) {}
+      get left() {
+        return this.c.left;
+      }
+      get top() {
+        return this.c.top;
+      }
+      get right() {
+        return this.c.right;
+      }
+      get bottom() {
+        return this.c.bottom;
+      }
+    }
+    expect({ ...new Rect(cartelEnElTelefono) }).not.toHaveProperty("top");
+    expect(bajarParaNoTapar(new Rect(cartelEnElTelefono), [new Rect(hojaEnElTelefono)])).toBe(248 + 12 - 55);
+  });
+
+  it("sin nada en la pantalla no se mueve", () => {
+    expect(bajarParaNoTapar(cartelEnElTelefono, [])).toBe(0);
   });
 });

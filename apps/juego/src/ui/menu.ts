@@ -336,7 +336,15 @@ export function crearInterfaz(
       // En un nivel, qué hay que hacer ahora: así lo ve también quien juega con mando (la ayuda en juego es la H)
       const resumen = mision?.();
       hijos.push(elemento("hr", "costura"));
-      if (resumen) hijos.push(resumen, elemento("hr", "costura"));
+      // La misión y lo que se puede hacer van en dos columnas en una pantalla ancha (menu.css): en una sola, la pausa
+      // medía más que una pantalla de 720 px y «Salir al menú» quedaba fuera de la vista
+      const cuerpo = elemento("div", "menu-pausa");
+      const acciones = elemento("div", "menu-pausa-acciones");
+      if (resumen) {
+        resumen.classList.add("menu-pausa-mision");
+        cuerpo.append(resumen);
+        acciones.append(elemento("hr", "costura menu-pausa-separa"));
+      }
       // Sobre un nivel (TU-60): volver al punto de control de la pareja, o empezarlo de nuevo desde la salida
       const volverAlPunto = nivel?.volverAlPunto;
       if (volverAlPunto) {
@@ -346,19 +354,21 @@ export function crearInterfaz(
           juego.seguir();
         });
         b.dataset.pausa = "punto";
-        hijos.push(b);
+        acciones.append(b);
       }
       const empezarDeNuevo = nivel?.empezarDeNuevo;
       if (empezarDeNuevo) {
         const b = boton("Empezar el nivel de nuevo", empezarDeNuevo);
         b.dataset.pausa = "de-nuevo";
-        hijos.push(b);
+        acciones.append(b);
       }
-      if (nivel?.nota) hijos.push(elemento("p", "menu-nota centrada", nivel.nota));
-      if (volverAlPunto || empezarDeNuevo || nivel?.nota) hijos.push(elemento("hr", "costura"));
-      hijos.push(lineaDeAjustes());
-      if (direccion.get("escena") !== "tutorial") hijos.push(enlace("Cómo jugar", DIRECCION_TUTORIAL));
-      hijos.push(boton("Salir al menú", () => juego.salirAlMenu()));
+      if (nivel?.nota) acciones.append(elemento("p", "menu-nota centrada", nivel.nota));
+      if (volverAlPunto || empezarDeNuevo || nivel?.nota) acciones.append(elemento("hr", "costura"));
+      acciones.append(lineaDeAjustes());
+      if (direccion.get("escena") !== "tutorial") acciones.append(enlace("Cómo jugar", DIRECCION_TUTORIAL));
+      acciones.append(boton("Salir al menú", () => juego.salirAlMenu()));
+      cuerpo.append(acciones);
+      hijos.push(cuerpo);
     }
     panel.className = `menu-panel ${vista === "inicio" ? estado : `con-${vista}`}`;
     panel.replaceChildren(...hijos);
