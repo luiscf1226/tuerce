@@ -46,6 +46,32 @@ export function visibilidadDelCartel(pasos: number, corto = false): number {
   return 1 - suave((pasos - seVa) / (fuera - seVa));
 }
 
+/** Un rectángulo de la pantalla, en píxeles (como el de `getBoundingClientRect`). */
+export interface Caja {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+const seEnciman = (a: Caja, b: Caja) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+/** Cuántos píxeles hay que bajar el cartel para que no quede encima de lo que ya ocupa la pantalla (la hoja de la
+ * misión, arriba a la izquierda). En un teléfono o una pantalla angosta el cartel, centrado arriba, caía sobre la
+ * hoja y no se leía ninguno de los dos. 0 si no se enciman. */
+export function bajarParaNoTapar(cartel: Caja, ocupados: readonly Caja[], margen = 12): number {
+  let bajar = 0;
+  // Bajarlo por uno puede encimarlo con otro de más abajo: se repite hasta que no choque con ninguno
+  for (let vuelta = 0; vuelta <= ocupados.length; vuelta++) {
+    // Campo por campo: un DOMRect tiene sus medidas en el prototipo y `{ ...rect }` sale vacío
+    const movido = { left: cartel.left, right: cartel.right, top: cartel.top + bajar, bottom: cartel.bottom + bajar };
+    const choca = ocupados.filter((o) => seEnciman(movido, o));
+    if (choca.length === 0) return bajar;
+    bajar = Math.max(bajar, ...choca.map((o) => o.bottom + margen - cartel.top));
+  }
+  return bajar;
+}
+
 // ── En la página ────────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface CartelDelNivel {
@@ -82,7 +108,16 @@ export function crearCartelDelNivel(texto: TextoDelCartel): CartelDelNivel {
         cartel.remove();
         return;
       }
-      if (!cartel.isConnected) document.body.appendChild(cartel);
+      if (!cartel.isConnected) {
+        document.body.appendChild(cartel);
+        // Si la hoja de la misión está donde iría el cartel (teléfonos, pantallas angostas), va debajo de ella
+        cartel.style.top = "";
+        const ocupados = [...document.querySelectorAll<HTMLElement>(".mision")]
+          .map((m) => m.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.height > 0);
+        const bajar = bajarParaNoTapar(cartel.getBoundingClientRect(), ocupados);
+        if (bajar > 0) cartel.style.top = `${cartel.offsetTop + bajar}px`;
+      }
       cartel.style.opacity = String(v);
       // Baja un poquito al entrar y sube al irse, como si la niebla lo trajera y se lo llevara
       cartel.style.setProperty("--corrido", `${quieto ? "0" : ((1 - v) * 10).toFixed(2)}px`);

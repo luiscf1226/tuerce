@@ -38,6 +38,28 @@ export function girarParaRadianes(radianes: number): number {
   return Math.max(-AJUSTES.andar.giroMaximo, Math.min(AJUSTES.andar.giroMaximo, girar));
 }
 
+/** Cuánto se ve el aviso del mouse jugando, en segundos, antes de irse solo. */
+export const AVISO_SEGUNDOS = 8;
+
+/** Cuándo se ve el aviso «Haz clic para mirar con el mouse». Antes se quedaba para siempre en el centro de la pantalla
+ * partida mientras nadie hiciera clic (dos jugadores en el teclado no lo necesitan): ahora se ve solo un rato jugando
+ * y, una vez que alguien atrapó el mouse, ya no vuelve. Sin DOM: lo prueba `raton.test.ts`. */
+export function crearReglaDelAviso(segundos = AVISO_SEGUNDOS) {
+  let visto = 0;
+  let antes: number | null = null;
+  let aprendido = false;
+  return {
+    /** Si el aviso se ve en este cuadro; `ahora` en milisegundos. */
+    ver(uso: UsoDelRaton, atrapado: boolean, ahora: number): boolean {
+      if (atrapado) aprendido = true;
+      const corre = uso === "jugando" && !atrapado && !aprendido;
+      if (corre && antes !== null) visto += Math.min(ahora - antes, 250) / 1000;
+      antes = corre ? ahora : null;
+      return corre && visto < segundos;
+    },
+  };
+}
+
 export function crearRaton(documento: Document = document): Raton {
   let dx = 0;
   let dy = 0;
@@ -50,6 +72,7 @@ export function crearRaton(documento: Document = document): Raton {
   const aviso = documento.body.appendChild(documento.createElement("div"));
   aviso.className = "raton-aviso oculto";
   aviso.textContent = "Haz clic para mirar con el mouse · clic izquierdo y derecho: los brazos · Esc lo suelta";
+  const regla = crearReglaDelAviso();
 
   documento.addEventListener("click", (e) => {
     if (uso !== "jugando" || !(e.target instanceof HTMLCanvasElement) || atrapado()) return;
@@ -101,7 +124,7 @@ export function crearRaton(documento: Document = document): Raton {
         soltando = true;
         documento.exitPointerLock();
       }
-      aviso.classList.toggle("oculto", uso !== "jugando" || atrapado());
+      aviso.classList.toggle("oculto", !regla.ver(uso, atrapado(), performance.now()));
     },
     pedirPausa() {
       const pedida = pausaPedida;

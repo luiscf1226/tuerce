@@ -10,3 +10,4 @@ dist/
 docs/generador/*.html
 docs/generador/*.md
 capturas/
+!docs/capturas/
