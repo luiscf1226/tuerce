@@ -15,7 +15,7 @@
 //   &leccion=N   empieza en la lección N (1 a 6): las de antes cuentan como hechas (para las capturas)
 import type RAPIER from "@dimforge/rapier3d-compat";
 import * as THREE from "three";
-import { type CamaraDeDos, crearCamaraDeDos, despejadoEnElMundo, ENCUADRE } from "../camara";
+import { type CamaraDeDos, crearCamaraDeDos, despejadoEnElMundo, ENCUADRE, espacioDeLosOjos } from "../camara";
 import { elegirCamara, mirarConElRaton } from "../camara/elegir";
 import { crearAyuda } from "../entrada/ayuda";
 import { crearControles, type EntradaJugador, entradaQuieta } from "../entrada/mandos";
@@ -59,6 +59,18 @@ const SALIDAS = [
 ] as const;
 const DIRECCION_CAMARA = new THREE.Vector3(0.45, 0.36, 1);
 const NIEBLA = { cerca: 4, lejos: 26 };
+
+/** Los pinos alrededor del claro: x, z y el radio del tronco (m). */
+export const PINOS: readonly (readonly [number, number, number])[] = [
+  [-4.6, -2.8, 0.34],
+  [8.4, -4.5, 0.38],
+  [-1.5, -7.5, 0.32],
+  [3.6, -9, 0.4],
+  [-7, -9.5, 0.42],
+  [9.5, -11, 0.36],
+];
+/** Hasta qué altura es sólido el tronco de cada pino del claro (m): más alto que un muñeco que salta. */
+export const TRONCO_SOLIDO = 3;
 
 /** Cuánto (m) tiene que alejarse cada uno de donde estaba al empezar la lección de caminar. */
 export const PASOS_PARA_CAMINAR = 1.5;
@@ -173,18 +185,14 @@ export function crearEscenaTutorial(
       .setTranslation(1.5, 0.2, -4.6)
       .setRotation(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.18, Math.PI / 2))),
   );
-  const pinos: [number, number, number][] = [
-    [-4.6, -2.8, 0.34],
-    [8.4, -4.5, 0.38],
-    [-1.5, -7.5, 0.32],
-    [3.6, -9, 0.4],
-    [-7, -9.5, 0.42],
-    [9.5, -11, 0.36],
-  ];
-  pinos.forEach(([x, z, radio], i) => {
+  PINOS.forEach(([x, z, radio], i) => {
     const pino = crearPino({ alto: 18, radio, semilla: 80 + i, ramasDesde: 0.3, largoRama: 2.4 });
     pino.position.set(x, 0, z);
     escena.add(pino);
+    // El tronco es sólido: si no, el muñeco lo atraviesa y la cámara en primera persona queda adentro
+    mundo.createCollider(
+      rapier.ColliderDesc.cylinder(TRONCO_SOLIDO / 2, radio).setTranslation(x, TRONCO_SOLIDO / 2, z),
+    );
   });
   for (const [x, z, radio, semilla] of [
     [-3.2, -1.9, 0.3, 71],
@@ -315,8 +323,11 @@ export function crearEscenaTutorial(
     if (cumplido && pasos > 1) hoja?.festejar(FESTEJOS[festejos++ % FESTEJOS.length] ?? "¡Bien!");
   });
 
-  const { camaraDeDos, primera } = elegirCamara(parametros, jugadores, () =>
-    crearCamaraDeDos({ direccion: DIRECCION_CAMARA, despejado: despejadoEnElMundo(rapier, mundo) }),
+  const { camaraDeDos, primera } = elegirCamara(
+    parametros,
+    jugadores,
+    () => crearCamaraDeDos({ direccion: DIRECCION_CAMARA, despejado: despejadoEnElMundo(rapier, mundo) }),
+    espacioDeLosOjos(rapier, mundo),
   );
   const camara = camaraDeDos.camara;
   const seguirConLaCamara = () =>

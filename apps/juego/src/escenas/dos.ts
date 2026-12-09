@@ -14,7 +14,7 @@
 // Encima, el menú de inicio, la pausa, señalar y los gestos (TU-15, src/ui).
 import type RAPIER from "@dimforge/rapier3d-compat";
 import * as THREE from "three";
-import { type CamaraDeDos, crearCamaraDeDos, despejadoEnElMundo, ENCUADRE } from "../camara";
+import { type CamaraDeDos, crearCamaraDeDos, despejadoEnElMundo, ENCUADRE, espacioDeLosOjos } from "../camara";
 import { elegirCamara, mirarConElRaton } from "../camara/elegir";
 import type { PrimeraPersona } from "../camara/primera-persona";
 import { crearAyuda } from "../entrada/ayuda";
@@ -218,8 +218,11 @@ export function crearEscenaDos(
   escena.add(crearVelo({ y: 5, z: -6, ancho: 26, alto: 9, opacidad: 0.75 }));
 
   // Cámara de los dos: sigue a las pelvis a paso fijo
-  const { camaraDeDos, primera } = elegirCamara(parametros, [rojo, turquesa], () =>
-    crearCamaraDeDos({ direccion: DIRECCION_CAMARA, despejado: despejadoEnElMundo(rapier, mundo) }),
+  const { camaraDeDos, primera } = elegirCamara(
+    parametros,
+    [rojo, turquesa],
+    () => crearCamaraDeDos({ direccion: DIRECCION_CAMARA, despejado: despejadoEnElMundo(rapier, mundo) }),
+    espacioDeLosOjos(rapier, mundo),
   );
   const camara = camaraDeDos.camara;
   const seguirConLaCamara = () =>

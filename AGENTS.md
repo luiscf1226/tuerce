@@ -28,6 +28,7 @@ pnpm check         # Biome (lint y formato) + TypeScript estricto en todo
 pnpm test          # pruebas del juego (Vitest), de la sala (dos clientes reales contra wrangler dev) y de la red
 pnpm prueba:red    # la red de verdad: dos Chromium, directo, caída al repetidor, repetidor forzado y se_fue
 pnpm prueba:mision # juega el tutorial de punta a punta en Chromium: teclado (escritorio) y dedos (teléfono)
+pnpm prueba:camara # la primera persona no se mete en paredes, troncos ni en el montón de trapos (con pnpm dev)
 pnpm red:local     # dos direcciones de `?escena=red` para mirar la red a mano (con `pnpm dev` corriendo)
 pnpm build         # construye el juego y la sala
 pnpm capturas      # abre el juego en Chromium sin ventana y guarda imágenes y video en capturas/

@@ -10,6 +10,8 @@ export interface EstadoTuerce {
   readonly pendientes?: readonly { x: number; z: number }[];
   /** Dónde está cada muñeco (la pelvis) y hacia dónde mira, en radianes alrededor de +y. */
   readonly jugadores?: readonly { x: number; y: number; z: number; rumbo: number; estado: string; manos: number }[];
+  /** La parte de la vista de un jugador (de 0 a 1) que tapa algo pegado a la cámara (camara/tapado.ts). */
+  tapado?(jugador: 0 | 1, cerca?: number): number;
 }
 
 declare global {
