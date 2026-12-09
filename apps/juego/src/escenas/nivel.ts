@@ -40,7 +40,7 @@
 // compuerta) llegan en la foto del anfitrión.
 import type RAPIER from "@dimforge/rapier3d-compat";
 import * as THREE from "three";
-import { type CamaraDeDos, crearCamaraDeDos, despejadoEnElMundo, ENCUADRE } from "../camara";
+import { type CamaraDeDos, crearCamaraDeDos, despejadoEnElMundo, ENCUADRE, espacioDeLosOjos } from "../camara";
 import { elegirCamara, mirarConElRaton } from "../camara/elegir";
 import type { PrimeraPersona } from "../camara/primera-persona";
 import { crearAyuda } from "../entrada/ayuda";
@@ -211,7 +211,7 @@ export function armarEscenaNivel(
   // Con `&vista=` la cámara queda quieta (capturas): la de los dos, sin la mira de la primera persona
   const { camaraDeDos, primera } = parametros.has("vista")
     ? { camaraDeDos: clasica(), primera: undefined }
-    : elegirCamara(parametros, jugadores, clasica);
+    : elegirCamara(parametros, jugadores, clasica, espacioDeLosOjos(rapier, mundo));
   // Las plantas del primer plano van pegadas al borde de la cámara de los dos: desde los ojos de un muñeco sobran
   if (primera) armado.primerPlano.visible = false;
   const vista = parametros.get("vista");

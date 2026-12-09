@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { vistaTapada } from "./camara/tapado";
 import { hayPantallaTactil } from "./entrada/tactil";
 import { ESCENA_INICIAL, ESCENAS, PANTALLAS } from "./escenas";
 import { publicarEstado } from "./estado";
@@ -60,6 +61,15 @@ async function arrancar() {
           return { x: p.x, y: p.y, z: p.z, rumbo: m.rumboReal(), estado: m.estado, manos };
         }),
     });
+
+  // Cuánto tapa algo pegado a la cámara de cada jugador (se calcula solo al preguntar)
+  estado.tapado = (jugador, cerca) => {
+    const partida = escena.vistas?.partida === true;
+    const camara = jugador === 1 && partida && escena.vistas ? escena.vistas.camaraB : escena.camara;
+    if (!(camara instanceof THREE.PerspectiveCamera)) return 0;
+    const aspecto = window.innerWidth / window.innerHeight / (partida ? 2 : 1);
+    return vistaTapada(escena.escena, camara, { aspecto, ...(cerca === undefined ? {} : { cerca }) });
+  };
 
   const lienzo = document.createElement("canvas");
   document.body.append(lienzo);

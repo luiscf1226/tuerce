@@ -3,6 +3,7 @@
 import type { Controles } from "../entrada/mandos";
 import type { MallaMuneco, Muneco } from "../muneco";
 import type { CamaraDeDos } from "./camara";
+import type { EspacioDeLosOjos } from "./ojos";
 import { crearPrimeraPersona, type PrimeraPersona } from "./primera-persona";
 
 export interface CamaraElegida {
@@ -15,13 +16,18 @@ export function elegirCamara(
   parametros: URLSearchParams,
   jugadores: readonly [{ muneco: Muneco; malla: MallaMuneco }, { muneco: Muneco; malla: MallaMuneco }],
   clasica: () => CamaraDeDos,
+  /** Para que los ojos no se metan en las paredes (`espacioDeLosOjos`). */
+  espacio?: EspacioDeLosOjos,
 ): CamaraElegida {
   if (parametros.get("camara") === "clasica") return { camaraDeDos: clasica(), primera: undefined };
   const ojo = ({ muneco, malla }: { muneco: Muneco; malla: MallaMuneco }) => ({
     cabeza: malla.cabeza,
     rumbo: () => muneco.rumbo,
+    cuerpo: malla.grupo,
+    tronco: malla.tronco,
+    tirado: () => muneco.estado === "caido" || muneco.estado === "levantandose",
   });
-  const primera = crearPrimeraPersona([ojo(jugadores[0]), ojo(jugadores[1])]);
+  const primera = crearPrimeraPersona([ojo(jugadores[0]), ojo(jugadores[1])], espacio ? { espacio } : {});
   return { camaraDeDos: primera, primera };
 }
 

@@ -40,6 +40,8 @@ export interface MallaMuneco {
   readonly grupo: THREE.Group;
   /** El nodo de la cabeza (con los ojos y lo que lleva puesto en ella): de ahí mira la primera persona. */
   readonly cabeza: THREE.Object3D;
+  /** Los nodos de la pelvis, el torso y las piernas: la primera persona no los dibuja si quedan pegados a los ojos. */
+  readonly tronco: readonly THREE.Object3D[];
   /** Guarda dónde quedó cada parte. Va después de cada `mundo.step()`. */
   guardar(): void;
   /** Mueve las mallas interpolando entre el paso anterior y el actual (`alfa` de 0 a 1). */
@@ -121,6 +123,14 @@ export function crearMallaMuneco(
   return {
     grupo,
     cabeza: nodos.cabeza,
+    tronco: [
+      nodos.pelvis,
+      nodos.torso,
+      nodos.musloIzquierdo,
+      nodos.musloDerecho,
+      nodos.canillaIzquierda,
+      nodos.canillaDerecha,
+    ],
     get vestuario() {
       return vestuario;
     },
